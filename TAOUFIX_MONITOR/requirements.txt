@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+httpx
+requests
+websockets
+msgpack
+python-dotenv
+solders
+pydantic
+tzdata

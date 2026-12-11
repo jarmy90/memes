@@ -1,0 +1,106 @@
+TAOUFIX - MONITOR DE COINS PARA PORTATIL
+=======================================
+
+Que hace
+--------
+Mira TODAS las monedas que pasan tus filtros de Trenches
+(MC >= 5K, Vol 5m >= 5K, Liq >= 5K) y mide que pasa con cada una
+hasta 60 minutos despues, aunque salga de Trenches.
+
+No opera. No usa wallet. No toca tu dinero. Solo lee y guarda datos.
+
+
+Requisitos
+----------
+1. Windows 10/11.
+2. Python 3.10 o mas nuevo: https://www.python.org/downloads/
+   IMPORTANTE: marca "Add python.exe to PATH" al instalar.
+3. Google Chrome instalado.
+4. Cuenta de Padre (trade.padre.gg) activa.
+
+
+Instalacion (1 sola vez)
+------------------------
+1. Descomprime este ZIP en una carpeta, por ejemplo:
+   C:\TAOUFIX
+2. Doble clic en INSTALAR_EN_PORTATIL.bat
+   Espera a que diga INSTALACION COMPLETADA.
+
+
+Arrancar cada dia
+-----------------
+1. Doble clic en INICIAR_MONITOR.bat
+2. Se abre una ventana de Chrome. La PRIMERA vez:
+   inicia sesion en trade.padre.gg en esa ventana.
+   Deja la pestana de TRENCHES delante.
+3. El .bat comprueba la conexion y te dice:
+   - "RESULTADO: LISTO PARA MONITORIZAR" -> todo bien.
+   - "NO SE PUEDE MONITORIZAR TODAVIA" -> lee el punto [FALLA].
+4. Se abre el panel en http://127.0.0.1:8765
+5. Deja la ventana negra abierta. Deja el portatil enchufado
+   y en Energia pon "Suspender: Nunca".
+
+
+Horario
+-------
+Opera y monitoriza en la ventana de EE. UU.:
+   Madrid  20:00 - 05:00
+   Nueva York 14:00 - 23:00
+Fuera de esa franja el volumen es bajo y salen mas scams.
+
+
+Cuantos dias
+------------
+Minimo 3 dias completos. Mejor 5-7. Sin prisa.
+Los datos se guardan en la carpeta data\:
+   research.db                 -> lo que se ve en Padre
+   independent_outcomes.db     -> el desenlace real en DexScreener
+
+
+Analisis (cada noche o al final)
+--------------------------------
+Abre la ventana negra en la carpeta y escribe:
+
+   py -3 -m bot.outcome_tracker --stats
+   py -3 -m bot.analyze_edge --db data/research.db
+   py -3 -m bot.analyze_edge --self-test
+
+El primero dice cuanta cobertura tienes (debe subir dia a dia).
+El segundo da N, win%, PF, PF sin top3, IC95%, walk-forward y veredicto.
+El tercero comprueba que el analizador no inventa edge.
+
+
+Regla de decision (no negociar)
+-------------------------------
+Solo hay edge si TODO esto se cumple:
+   - N >= 100
+   - IC95% de la media por encima de 0
+   - PF >= 1.3
+   - positivo en los 2 trozos de walk-forward (60% viejo / 40% nuevo)
+   - positivo tambien con costes x2
+   - cobertura independiente a 30 min >= 60%
+
+Si no se cumple, el resultado es "sin edge" o "muestra insuficiente".
+Eso tambien es un resultado valido. No se maquilla.
+
+
+Que NO hacer
+------------
+- No operes en real durante la Fase 1.
+- No cambies umbrales del coach sin datos fuera de muestra.
+- No compartas tu .env ni tus claves. Este ZIP no las incluye.
+- No uses el mismo bot en dos ordenadores a la vez.
+
+
+Problemas frecuentes
+--------------------
+"No encuentro Python 3"      -> Instala Python y marca "Add to PATH".
+"La pagina pide iniciar sesion" -> Inicia sesion en la ventana de Chrome del bot.
+"La pagina no muestra monedas"  -> Revisa tus filtros en Trenches.
+"No hay Chrome escuchando en 9222" -> Cierra esa ventana de Chrome y repite.
+"DexScreener no responde"    -> Revisa internet o VPN.
+
+Acceso desde el movil (opcional)
+--------------------------------
+Necesitas poner scripts\cloudflared.exe en la carpeta.
+Luego ejecuta INICIAR_MOVIL_CLOUDFLARE.bat con el panel ya encendido.

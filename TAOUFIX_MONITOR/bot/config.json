@@ -1,0 +1,105 @@
+{
+  "prior_log_odds": -0.35,
+  "decision_thresholds": {
+    "enter_probability": 0.65,
+    "strong_base_probability_for_zone_wait": 0.62,
+    "early_max_extension_ratio": 1.75,
+    "liquidity_zone_entry_low_factor": 0.95,
+    "liquidity_zone_entry_high_factor": 1.08,
+    "liquidity_zone_rally_min_factor": 1.3
+  },
+  "block_weights": {
+    "block_1_flow": 1.0,
+    "block_2_structure": 1.0,
+    "block_3_wallets": 1.45,
+    "block_4_timing": 1.1
+  },
+  "hard_vetoes": {
+    "min_operable_liquidity_usd": 2500.0,
+    "enforce_mint_freeze_veto": true,
+    "blacklist_keywords": [
+      "tesla",
+      "nvidia",
+      "apple",
+      "google",
+      "tiktok",
+      "spacex",
+      "elon musk",
+      "elonmusk",
+      "claude",
+      "mrbeast",
+      "meta",
+      "instagram",
+      "gemini",
+      "rockstar",
+      "openai",
+      "chatgpt"
+    ]
+  },
+  "wallet_audit": {
+    "known_cex_and_trusted_funders": [
+      "binance",
+      "coinbase",
+      "kraken",
+      "bitget",
+      "okx",
+      "bybit",
+      "kucoin",
+      "mexc",
+      "gate",
+      "phantom",
+      "axiom",
+      "gmgn",
+      "fomo",
+      "jupiter",
+      "solflare"
+    ],
+    "real_sol_balance_threshold": 5.0,
+    "mature_funding_hours": 24.0,
+    "clone_amount_tolerance": 0.015,
+    "clone_mc_tolerance": 0.03
+  },
+  "liquidity_zone": {
+    "band_width_pct": 0.16,
+    "min_wick_touches": 2,
+    "min_impulse_factor": 1.35
+  },
+  "default_execution_preset": "P1",
+  "execution_presets": {
+    "P1": {
+      "label": "P1 (Tu Preset)",
+      "platform_fee_pct": 1.0,
+      "buy_slippage_pct": 1.0,
+      "sell_slippage_pct": 1.5,
+      "tx_fee_usd": 1.05,
+      "execution_latency_sec": 1.5
+    },
+    "P3": {
+      "label": "P3 (Coach 0.033 SOL)",
+      "platform_fee_pct": 1.0,
+      "buy_slippage_pct": 1.5,
+      "sell_slippage_pct": 2.5,
+      "tx_fee_usd": 2.2,
+      "execution_latency_sec": 1.5
+    }
+  },
+  "presets_p3": {
+    "buy_sol": [
+      0.1,
+      0.2,
+      0.5
+    ],
+    "buy_priority": 0.003,
+    "buy_tip": 0.03,
+    "buy_slippage_pct": 20,
+    "sell_pct": [
+      3,
+      10,
+      25
+    ],
+    "sell_priority": 0.003,
+    "sell_tip": 0.03,
+    "sell_slippage_pct": 40,
+    "mev_protection": true
+  }
+}

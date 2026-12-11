@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taoufik Bot · Trading Real Solana & Simulador</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #121722;
+      --border: #1e2636;
+      --text: #e6edf7;
+      --muted: #8b98b1;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
+    h1, h2, h3 { margin: 0; font-weight: 600; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; flex-wrap: wrap; gap: 10px;
+    }
+    .pill {
+      padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12px;
+      background: #1a2233; border: 1px solid var(--border);
+    }
+    .pill.live { color: var(--green); border-color: rgba(34,197,94,.4); }
+    .pill.demo { color: var(--cyan); border-color: rgba(56,189,248,.4); }
+    .tab-bar {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 8px;
+      background: #101622; border: 1px solid var(--border);
+      color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #172338; border-color: var(--cyan); color: #f8fafc;
+      box-shadow: 0 0 0 1px rgba(56,189,248,0.2);
+    }
+    .tab-btn.active-live {
+      background: #0f2419; border-color: var(--green); color: #f8fafc;
+      box-shadow: 0 0 0 1px rgba(34,197,94,0.25);
+    }
+    .tab-sub-pill {
+      font-size: 11px; padding: 1px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); color: var(--text);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .kpi .label { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+    .kpi .val { font-size: 19px; font-weight: 700; }
+    .grid-main {
+      display: grid; grid-template-columns: 340px 1fr; gap: 14px; margin-bottom: 14px;
+    }
+    @media (max-width: 1024px) { .grid-main { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) {
+      body { padding: 10px; }
+      .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .kpi .val { font-size: 16px; }
+      .open-grid { grid-template-columns: 1fr; }
+      .panel { padding: 10px; overflow-x: auto; }
+      button.danger, button.pause-btn { min-height: 38px; padding: 8px 12px; }
+    }
+    .panel {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px;
+    }
+    .panel h2 { font-size: 14px; margin-bottom: 10px; color: #f8fafc; }
+    .ctrl-row { margin-bottom: 9px; }
+    .ctrl-row label { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    select, input[type="number"] {
+      width: 100%; background: #0d111a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      cursor: pointer; border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 10px; font-weight: 600; font-size: 12px; background: #1a2333; color: var(--text);
+    }
+    button:hover { filter: brightness(1.15); }
+    button.primary { background: #1d4ed8; border-color: #2563eb; }
+    button.danger { background: #7f1d1d; border-color: #991b1b; }
+    button.sell { background: #1f2937; padding: 4px 8px; font-size: 11px; }
+    button.buy { background: #14532d; border-color: #166534; padding: 4px 8px; font-size: 11px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .purple { color: var(--purple); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600;
+    }
+    .b-enter { background: rgba(34,197,94,.16); color: var(--green); }
+    .b-wait { background: rgba(168,85,247,.18); color: #c084fc; }
+    .b-drop { background: rgba(239,68,68,.15); color: #f87171; }
+    .b-lat { background: rgba(245,158,11,.15); color: var(--amber); }
+    .open-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px;
+    }
+    .trade-card {
+      background: #0e131d; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+    .trade-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; }
+    .diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .diag-box { background: #0e131d; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .sub-kpi { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .rec-wrap { margin: 6px 0; }
+    .rec-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+    .rec-bar { height: 6px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .rec-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #22c55e); border-radius: 999px; }
+    .tp-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0; }
+    .tp-chip { font-size: 10px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--muted); background: #0b0f17; }
+    .tp-chip.hit { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.5); color: var(--green); font-weight: 700; }
+    .exit-log { background: #080b11; border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; margin: 6px 0; font-size: 11px; }
+    .exit-row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed rgba(38,48,70,0.6); }
+    .exit-row:last-child { border-bottom: none; }
+    .reason-pill { font-size: 11px; color: #cbd5e1; line-height: 1.35; }
+    .reason-pill.accept { color: #86efac; font-weight: 600; }
+    svg { display: block; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <h1>Taoufik Bot · Trading Real Solana & Simulador</h1>
+      <div id="connSub" style="color: var(--muted); font-size: 12px; margin-top: 2px;">Conectando...</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <span id="modePill" class="pill demo">DEMO</span>
+      <span id="solModePillTop" class="pill demo">SOLANA: SIMULADOR</span>
+      <span id="solPricePill" class="pill">SOL: $--</span>
+      <span id="dailySlPill" class="pill" style="display:none;">SL Diario Sim: $0 / $300</span>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button id="tabBtnLive" class="tab-btn active-live" onclick="switchTab('live')">
+      <span>⚡ Trading Real Solana</span>
+      <span id="tabLiveBadge" class="tab-sub-pill">-- SOL</span>
+    </button>
+    <button id="tabBtnSim" class="tab-btn" onclick="switchTab('sim')">
+      <span>🧪 Simulador Virtual ($1,000)</span>
+      <span id="tabSimBadge" class="tab-sub-pill">$1,000.00</span>
+    </button>
+  </div>
+
+  <!-- ================= TAB 1: TRADING REAL SOLANA ================= -->
+  <div id="tabLive" class="tab-pane active">
+    <div id="solPanel" class="panel" style="margin-bottom:14px; border:1px solid #334155;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <h2 style="margin-bottom:2px;">Ejecución On-Chain Solana (DINERO REAL · Wallet Dedicada)</h2>
+          <div id="solMeta" style="font-size:11px; color:var(--muted);">Wallet: sin configurar en .env · Saldo: -- SOL</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span id="solModePill" class="pill demo">SIMULADOR</span>
+          <span id="solPnlPill" class="pill">PnL Hoy: 0.0000 SOL</span>
+          <button id="btnPauseBot" class="pause-btn" onclick="pauseSolanaBot()" style="background:#92400e; border-color:#b45309; color:#fef3c7; font-weight:700;">PAUSAR BOT (APAGAR)</button>
+          <button class="danger" onclick="panicSolana()" style="font-weight:700;">PÁNICO: VENDER TODO</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Equity Real (Wallet + Abiertas)</div>
+        <div id="rEquity" class="val">--</div>
+        <div id="rEquitySub" class="sub-kpi">Caja: -- · En pos.: --</div>
+      </div>
+      <div class="kpi">
+        <div class="label">PnL Neto Real (Real + Latente)</div>
+        <div id="rPnl" class="val">--</div>
+        <div id="rPnlSub" class="sub-kpi">0.0000 SOL</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Win Rate / Profit Factor</div>
+        <div id="rWinRate" class="val">0% · 0.00</div>
+        <div id="rWinRateSub" class="sub-kpi">0 cerradas · 0 ganadoras</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Recuperado a Caja</div>
+        <div id="rRecovered" class="val">$0.00</div>
+        <div id="rRecoveredSub" class="sub-kpi">0.0000 SOL</div>
+      </div>
+      <div class="kpi">
+        <div class="label">SL Diario Solana</div>
+        <div id="rDailySl" class="val">0.0000 / 0.35 SOL</div>
+        <div id="rDailySlSub" class="sub-kpi">Protección diaria activa</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Precio SOL (Vivo)</div>
+        <div id="rSolPrice" class="val">$--</div>
+        <div id="rSolWalletSub" class="sub-kpi">Wallet: --</div>
+      </div>
+    </div>
+
+    <div class="grid-main">
+      <div class="panel">
+        <h2>Control Real Solana (Decisor V2 + Salida Óptima)</h2>
+        <div class="ctrl-row">
+          <label><span>Modo de Ejecución</span></label>
+          <select id="sMode">
+            <option value="SIMULADOR">SIMULADOR (Solo Papel · Sin gasto real)</option>
+            <option value="DRY_RUN_SOLANA">DRY_RUN_SOLANA (Simular Tx en RPC)</option>
+            <option value="LIVE_SOLANA">LIVE_SOLANA (Dinero Real)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label><span>Estrategia de Salida Solana</span></label>
+          <select id="sExitStrat">
+            <option value="v2_mitad_45">V2 Óptima 50/50 (+45% vende 50%, Trail -18%, BE +5%, SL -48%) [PF 4.17]</option>
+            <option value="v2_aguantar_25">V2 Aguantar 25% (+35/+70/+120, Trail -20%, BE +5%, SL -48%)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label><span>SOL / Trade (Cap <span id="sCap">0.25</span>)</span><strong id="sTradeUsdHint" style="color:var(--cyan);"></strong></label>
+          <input id="sTradeSol" type="number" value="0.10" min="0.005" max="1" step="0.01" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <div class="ctrl-row">
+            <label><span>Priority Fee (SOL)</span></label>
+            <input id="sPrioFee" type="number" value="0.0005" min="0.0001" max="0.02" step="0.0001" />
+          </div>
+          <div class="ctrl-row">
+            <label><span>SL Diario (SOL)</span></label>
+            <input id="sDailySl" type="number" value="0.35" min="0.01" step="0.05" />
+          </div>
+          <div class="ctrl-row">
+            <label><span>Máx. Posiciones</span></label>
+            <input id="sMaxOpen" type="number" value="3" min="1" max="5" step="1" />
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; margin:6px 0; color:var(--text);">
+          <input id="sPrimeOnly" type="checkbox" checked onchange="togglePrimeHours(this.checked)" /> Solo horario Prime CA (20:00–05:00 Madrid)
+        </label>
+        <div class="btn-row">
+          <button class="primary" onclick="saveSolanaConfig()" style="flex:1;">Guardar Modo Solana</button>
+          <button onclick="testSolanaConn()" style="background:#1e293b; color:var(--text);">Probar RPC / Saldo</button>
+          <button onclick="resetSolanaSession()" style="background:#1e293b; color:var(--amber);">Nueva Sesión</button>
+        </div>
+        <div id="solFeedback" style="font-size:11px; color:var(--cyan); margin-top:8px; min-height:16px;"></div>
+        <div id="sRuleBanner" style="margin-top:8px; padding:8px 10px; background:#0d111a; border:1px solid var(--border); border-radius:8px; font-size:11px; color:var(--muted); line-height:1.45;">
+          <strong style="color:#f8fafc;">Regla Activa V2 (PF 4.86 Prime):</strong> Liq ≥ $4.5K, Vol5m ≥ $5K, Vol/MC ≥ 1.2x, 50W obligatorias (Susp &lt; 30%). Vende 50% en +45%, Trail -18%, BE +5%, SL -48%.
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Curva de Equity Real (<span id="realEqUnit">$ USD</span>)</h2>
+        <div id="realEqChart" style="height:215px; overflow:hidden; position:relative; background:#0b0f17; border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px;">
+      <h2>Posiciones Reales Abiertas (<span id="solOpenCnt">0</span>)</h2>
+      <div id="solPositions" class="open-grid"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px;">
+      <h2>Radar Bot Decisor V2 (<span id="solRadarCnt">0</span> · Qué mira y por qué ACEPTA o DESCARTA)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th><th>Edad / Tipo</th><th>MC</th><th>Vol 5m / NetVol</th><th>Liq</th>
+              <th>Holders (5s)</th><th>50W (Cl / Tr / Fr)</th><th>Decisión V2</th><th>Motivo Exacto (Acepta / Rechaza)</th>
+            </tr>
+          </thead>
+          <tbody id="solRadarBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px;">
+      <h2>Historial de Trades Reales Cerrados (<span id="solClosedCnt">0</span>)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Token</th><th>Fill → Pico MFE</th><th>Salidas Parciales</th>
+              <th>Invertido → Recuperado ($ / SOL)</th><th>PnL Neto ($ / SOL)</th><th>Razón Cierre / ATA</th><th>Tx</th>
+            </tr>
+          </thead>
+          <tbody id="solClosedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Últimos Eventos On-Chain Solana</h2>
+      <div id="solEvents" style="font-size:11px; color:var(--muted); line-height:1.5;">Sin eventos on-chain aún.</div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2: SIMULADOR VIRTUAL ($1,000) ================= -->
+  <div id="tabSim" class="tab-pane">
+    <div style="font-size:11px; color:var(--muted); font-weight:700; letter-spacing:.04em; margin:0 0 8px 2px;">SIMULADOR VIRTUAL EN PAPEL ($1,000 FICTICIOS — INDEPENDIENTE DE TU WALLET SOLANA REAL)</div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Equity Virtual</div><div id="kEquity" class="val">$1,000.00</div><div id="kCashSub" class="sub-kpi">Caja: $1,000.00 · Invertido: $0.00</div></div>
+      <div class="kpi"><div class="label">PnL Neto (Real + Latente)</div><div id="kPnl" class="val">$0.00</div></div>
+      <div class="kpi"><div class="label">Win Rate / Profit Factor</div><div id="kWinRate" class="val">0% · 0.00</div></div>
+      <div class="kpi"><div class="label">Pico Medio (MFE)</div><div id="kPeak" class="val">0%</div></div>
+      <div class="kpi"><div class="label">Fees Pagadas / Slip Lat.</div><div id="kFees" class="val">$0.00 · 0%</div></div>
+      <div class="kpi"><div class="label">Subió Bien vs Hundida</div><div id="kVerdicts" class="val">0 / 0</div></div>
+    </div>
+
+    <div class="grid-main">
+      <div class="panel">
+        <h2>Pesos (4 Bloques) y Estrategia de Salida</h2>
+        <div class="ctrl-row">
+          <label><span>B1 · Flujo (Vol/MC/Liq)</span><strong id="vB1">1.00</strong></label>
+          <input id="wB1" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+        </div>
+        <div class="ctrl-row">
+          <label><span>B2 · Estructura Seguridad</span><strong id="vB2">1.00</strong></label>
+          <input id="wB2" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+        </div>
+        <div class="ctrl-row">
+          <label><span>B3 · 50 Wallets & Holders</span><strong id="vB3">1.45</strong></label>
+          <input id="wB3" type="range" min="0.2" max="2.5" step="0.05" value="1.45" />
+        </div>
+        <div class="ctrl-row">
+          <label><span>B4 · Timing & Zona Morada</span><strong id="vB4">1.10</strong></label>
+          <input id="wB4" type="range" min="0.2" max="2.5" step="0.05" value="1.1" />
+        </div>
+        <div class="ctrl-row">
+          <label><span>Probabilidad Mín. Entrada</span><strong id="vProb">65%</strong></label>
+          <input id="cProb" type="range" min="0.45" max="0.85" step="0.01" value="0.65" />
+        </div>
+        <div class="ctrl-row">
+          <label><span>Estrategia de Salida Simulada</span></label>
+          <select id="cStrat">
+            <option value="v2_mitad_45">V2 Óptima 50/50 (+45% vende 50%, -18%tr, SL -48%)</option>
+            <option value="v2_aguantar_25">V2 Aguantar 25% (+35/+70/+120, -20%tr, SL -48%)</option>
+            <option value="auto_por_edad">Auto por Edad (Runner / Media / Establecida)</option>
+            <option value="partials_25">25% Parciales (Método Coach + Trailing)</option>
+            <option value="partials_50">50% Parciales (50% + Trailing)</option>
+            <option value="full_100">100% Salida Completa (+100%)</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="ctrl-row">
+            <label><span>Preset Ejecución</span></label>
+            <select id="cPreset" onchange="applyPresetUi()">
+              <option value="P1">P1 (Tu Preset)</option>
+              <option value="P3">P3 (Coach 0.033 SOL)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <label><span>Modo Auditoría</span></label>
+            <select id="cAudit">
+              <option value="decisor_v2">Bot Decisor V2 (50W + Ráfaga 5s + Soporte)</option>
+              <option value="hibrido_runner">Híbrido Runner (Coach)</option>
+              <option value="solo_con_wallets">Solo con 50 Wallets</option>
+              <option value="libre_trenches">Libre desde Trenches</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="ctrl-row"><label><span>Latencia (s)</span></label><input id="cLat" type="number" value="1.5" min="0" step="0.1" /></div>
+          <div class="ctrl-row"><label><span>Máx. Abiertas</span></label><input id="cMaxOpen" type="number" value="2" min="1" max="10" /></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="ctrl-row"><label><span>Fee Plataforma (%)</span></label><input id="cFeePct" type="number" value="1.0" min="0" step="0.1" /></div>
+          <div class="ctrl-row"><label><span>Gas fijo/clic ($)</span></label><input id="cFee" type="number" value="1.05" min="0" step="0.05" /></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="ctrl-row"><label><span>Slippage Compra (%)</span></label><input id="cSlipIn" type="number" value="1.0" min="0" step="0.5" /></div>
+          <div class="ctrl-row"><label><span>Slippage Venta (%)</span></label><input id="cSlipOut" type="number" value="1.5" min="0" step="0.5" /></div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="ctrl-row"><label><span>Entrada ($) [2-3 SOL]</span></label><input id="cSize" type="number" value="250" min="10" /></div>
+          <div class="ctrl-row"><label><span>SL Diario ($)</span></label><input id="cDsl" type="number" value="300" min="20" /></div>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:4px; color:var(--text);">
+          <input id="cAuto" type="checkbox" checked /> Auto-entrar en señales válidas
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:4px; color:var(--text);">
+          <input id="cPrimeOnly" type="checkbox" /> Solo horario Prime CA (20:00–05:00)
+        </label>
+        <div class="btn-row">
+          <button class="primary" onclick="saveConfig()">Guardar Ajustes</button>
+          <button class="danger" onclick="resetSim()">Reiniciar $1,000</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Curva de Equity Virtual y Diagnóstico de Bloques</h2>
+        <div id="eqChart" style="height:175px; overflow:hidden; position:relative; background:#0b0f17; border:1px solid var(--border); border-radius:8px; padding:6px;"></div>
+        <div class="diag-grid">
+          <div class="diag-box">
+            <div style="font-size:11px; color:var(--green); font-weight:600; margin-bottom:4px;">MEDIA ENTRADAS QUE SUBIERON (SUBIÓ BIEN)</div>
+            <div id="diagGood" style="font-size:12px; color:var(--text);">Sin datos aún</div>
+          </div>
+          <div class="diag-box">
+            <div style="font-size:11px; color:var(--red); font-weight:600; margin-bottom:4px;">MEDIA ENTRADAS HUNDIDAS (HUNDIDA RÁPIDA)</div>
+            <div id="diagBad" style="font-size:12px; color:var(--text);">Sin datos aún</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px;">
+      <h2>Posiciones Virtuales Abiertas (<span id="openCnt">0</span>) · Pendientes Latencia (<span id="pendCnt">0</span>)</h2>
+      <div id="pendingBox" style="font-size:11px; color:var(--amber); margin-bottom:6px;"></div>
+      <div id="openTrades" class="open-grid"></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px;">
+      <h2>Radar Simulador en Tiempo Real (4 Bloques + Zona de Liquidez Morada)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th><th>Edad / Tipo</th><th>MC</th><th>Vol 5m</th><th>Liq</th><th>Holders</th>
+              <th>Estructura (Fuera)</th><th>B1 / B2 / B3 / B4</th><th>Prob.</th><th>Decisión</th><th>Zona Morada</th><th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="radarBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Historial de Trades Virtuales Cerrados (Validación Visual del Modelo)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Token</th><th>Señal → Fill</th><th>Pico MFE</th><th>Salidas (Parciales y Caja)</th>
+              <th>Invertido → Recuperado</th><th>Fees / PnL Neto</th><th>Razón Cierre</th><th>Veredicto</th>
+            </tr>
+          </thead>
+          <tbody id="closedBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+    const fmtUsd = (n) => (n < 0 ? "-$" : "$") + Math.abs(Number(n || 0)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtSol = (n, signed = false) => {
+      const v = Number(n || 0);
+      const pref = signed ? (v >= 0 ? "+" : "-") : (v < 0 ? "-" : "");
+      return pref + Math.abs(v).toFixed(4) + " SOL";
+    };
+    const fmtUsdOrSol = (usdVal, solVal, signed = false) => {
+      const solTxt = fmtSol(solVal, signed);
+      if (usdVal === null || usdVal === undefined || Number.isNaN(Number(usdVal))) return solTxt;
+      const u = Number(usdVal);
+      const uTxt = (signed && u > 0 ? "+" : "") + fmtUsd(u);
+      return `${uTxt} (${solTxt})`;
+    };
+    const fmtK = (n) => {
+      n = Number(n || 0);
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+      return "$" + n.toFixed(0);
+    };
+    const fmtSignedPct = (n) => {
+      const v = Number(n || 0);
+      return (v >= 0 ? "+" : "") + v.toFixed(1) + "%";
+    };
+    const fmtTime = (ts) => {
+      if (!ts) return "";
+      const d = new Date(Number(ts) * 1000);
+      return d.toLocaleTimeString("es-ES", { hour12: false });
+    };
+
+    let activeTab = localStorage.getItem("taoufik_active_tab") === "sim" ? "sim" : "live";
+    let lastSolPriceUsd = null;
+    let controlsSynced = false;
+    let solanaSynced = false;
+
+    function switchTab(tab) {
+      activeTab = tab === "sim" ? "sim" : "live";
+      localStorage.setItem("taoufik_active_tab", activeTab);
+      document.getElementById("tabLive").classList.toggle("active", activeTab === "live");
+      document.getElementById("tabSim").classList.toggle("active", activeTab === "sim");
+      document.getElementById("tabBtnLive").className = "tab-btn" + (activeTab === "live" ? " active-live" : "");
+      document.getElementById("tabBtnSim").className = "tab-btn" + (activeTab === "sim" ? " active" : "");
+      document.getElementById("dailySlPill").style.display = activeTab === "sim" ? "inline-block" : "none";
+    }
+    switchTab(activeTab);
+
+    function updateTradeUsdHint() {
+      const el = document.getElementById("sTradeUsdHint");
+      const v = Number(document.getElementById("sTradeSol").value || 0);
+      if (el) {
+        el.textContent = (lastSolPriceUsd && v > 0) ? `≈ ${fmtUsd(v * lastSolPriceUsd)}` : "";
+      }
+    }
+    document.getElementById("sTradeSol").addEventListener("input", updateTradeUsdHint);
+
+    ["wB1","wB2","wB3","wB4","cProb"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        document.getElementById("vB1").textContent = Number(document.getElementById("wB1").value).toFixed(2);
+        document.getElementById("vB2").textContent = Number(document.getElementById("wB2").value).toFixed(2);
+        document.getElementById("vB3").textContent = Number(document.getElementById("wB3").value).toFixed(2);
+        document.getElementById("vB4").textContent = Number(document.getElementById("wB4").value).toFixed(2);
+        document.getElementById("vProb").textContent = Math.round(Number(document.getElementById("cProb").value) * 100) + "%";
+      });
+    });
+
+    function applyPresetUi() {
+      const p = document.getElementById("cPreset").value;
+      if (p === "P1") {
+        document.getElementById("cFeePct").value = 1.0;
+        document.getElementById("cFee").value = 1.05;
+        document.getElementById("cSlipIn").value = 1.0;
+        document.getElementById("cSlipOut").value = 1.5;
+        document.getElementById("cLat").value = 1.5;
+      } else if (p === "P3") {
+        document.getElementById("cFeePct").value = 1.0;
+        document.getElementById("cFee").value = 2.2;
+        document.getElementById("cSlipIn").value = 1.5;
+        document.getElementById("cSlipOut").value = 2.5;
+        document.getElementById("cLat").value = 1.5;
+      }
+    }
+
+    function renderEquitySvg(points) {
+      if (!points || points.length < 2) return '<div style="color:var(--muted);padding:60px 10px;text-align:center;">Esperando primeros movimientos...</div>';
+      const vals = points.map(p => p[1]);
+      const minV = Math.min(...vals, 980), maxV = Math.max(...vals, 1020);
+      const span = Math.max(10, maxV - minV);
+      const W = 600, H = 155;
+      const yOf = (v) => H - 18 - ((v - minV) / span) * (H - 34);
+      const pts = points.map((p, i) => {
+        const x = (i / (points.length - 1)) * (W - 24) + 12;
+        return `${x.toFixed(1)},${yOf(p[1]).toFixed(1)}`;
+      }).join(" ");
+      const yBase = yOf(1000).toFixed(1);
+      const last = vals[vals.length - 1];
+      const color = last >= 1000 ? "#22c55e" : "#ef4444";
+      return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%; height:100%; display:block;">
+        <line x1="10" y1="${yBase}" x2="${W - 10}" y2="${yBase}" stroke="#475569" stroke-dasharray="4,4" stroke-width="1" />
+        <polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts}" />
+        <text x="14" y="13" fill="#8b98b1" font-size="10">Máx ${fmtUsd(maxV)}</text>
+        <text x="14" y="${H - 4}" fill="#8b98b1" font-size="10">Mín ${fmtUsd(minV)}</text>
+        <text x="${W - 14}" y="${Math.max(13, Number(yBase) - 4)}" text-anchor="end" fill="#64748b" font-size="10">$1,000</text>
+      </svg>`;
+    }
+
+    function renderRealEquitySvg(points, solPriceUsd) {
+      if (!points || !points.length) {
+        return '<div style="color:var(--muted);padding:78px 10px;text-align:center;">Esperando lectura de saldo RPC...</div>';
+      }
+      const useUsd = !!(solPriceUsd && points.some(p => p[2] !== null && p[2] !== undefined));
+      const vals = points.map(p => useUsd ? Number(p[2] ?? (p[1] * solPriceUsd)) : Number(p[1]));
+      const unitEl = document.getElementById("realEqUnit");
+      if (unitEl) unitEl.textContent = useUsd ? "$ USD" : "SOL";
+      if (vals.length === 1) {
+        const v0 = vals[0];
+        return `<svg viewBox="0 0 600 185" preserveAspectRatio="none" style="width:100%; height:100%; display:block;">
+          <line x1="14" y1="92" x2="586" y2="92" stroke="#22c55e" stroke-dasharray="4,4" stroke-width="2" />
+          <circle cx="300" cy="92" r="5" fill="#22c55e" />
+          <text x="14" y="20" fill="#8b98b1" font-size="11">Equity inicial: ${useUsd ? fmtUsd(v0) : fmtSol(v0)} (la gráfica avanzará con cada tick y swap)</text>
+        </svg>`;
+      }
+      const base = vals[0];
+      const pad = useUsd ? Math.max(0.5, (Math.max(...vals) - Math.min(...vals)) * 0.2) : Math.max(0.005, (Math.max(...vals) - Math.min(...vals)) * 0.2);
+      const minV = Math.min(...vals) - pad * 0.35;
+      const maxV = Math.max(...vals) + pad * 0.35;
+      const span = Math.max(useUsd ? 0.1 : 0.001, maxV - minV);
+      const W = 600, H = 185;
+      const yOf = (v) => H - 20 - ((v - minV) / span) * (H - 38);
+      const pts = vals.map((v, i) => {
+        const x = (i / (vals.length - 1)) * (W - 28) + 14;
+        return `${x.toFixed(1)},${yOf(v).toFixed(1)}`;
+      }).join(" ");
+      const yBase = yOf(base).toFixed(1);
+      const last = vals[vals.length - 1];
+      const color = last >= base ? "#22c55e" : "#ef4444";
+      const fmtV = (v) => useUsd ? fmtUsd(v) : fmtSol(v);
+      return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%; height:100%; display:block;">
+        <line x1="12" y1="${yBase}" x2="${W - 12}" y2="${yBase}" stroke="#475569" stroke-dasharray="4,4" stroke-width="1" />
+        <polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts}" />
+        <text x="14" y="14" fill="#8b98b1" font-size="10">Máx ${fmtV(Math.max(...vals))}</text>
+        <text x="14" y="${H - 5}" fill="#8b98b1" font-size="10">Mín ${fmtV(Math.min(...vals))}</text>
+        <text x="${W - 14}" y="${Math.max(14, Number(yBase) - 4)}" text-anchor="end" fill="#64748b" font-size="10">Base ${fmtV(base)}</text>
+      </svg>`;
+    }
+
+    function renderSparkline(trade) {
+      const hist = trade.mc_history || [];
+      if (hist.length < 2) return "";
+      const vals = hist.map(p => p[1]);
+      const lz = trade.liquidity_zone;
+      let minV = Math.min(...vals, trade.entry_mc);
+      let maxV = Math.max(...vals, trade.entry_mc);
+      if (lz) { minV = Math.min(minV, lz.mc_low); maxV = Math.max(maxV, lz.mc_high); }
+      const span = Math.max(100, maxV - minV);
+      const W = 280, H = 64;
+      const yOf = (v) => H - 6 - ((v - minV) / span) * (H - 12);
+      const pts = vals.map((v, i) => `${((i / (vals.length - 1)) * (W - 8) + 4).toFixed(1)},${yOf(v).toFixed(1)}`).join(" ");
+      const yEntry = yOf(trade.entry_mc).toFixed(1);
+      let lzRect = "";
+      if (lz) {
+        const yTop = yOf(lz.mc_high), yBot = yOf(lz.mc_low);
+        lzRect = `<rect x="0" y="${yTop.toFixed(1)}" width="${W}" height="${Math.max(2, yBot - yTop).toFixed(1)}" fill="rgba(168,85,247,0.22)" stroke="rgba(168,85,247,0.65)" stroke-width="1"/>`;
+      }
+      const lineCol = trade.current_mc >= trade.entry_mc ? "#22c55e" : "#ef4444";
+      return `<svg viewBox="0 0 ${W} ${H}" style="height:64px; background:#080b11; border-radius:6px; margin:6px 0;">
+        ${lzRect}
+        <line x1="0" y1="${yEntry}" x2="${W}" y2="${yEntry}" stroke="#38bdf8" stroke-dasharray="3,3" stroke-width="1"/>
+        <polyline fill="none" stroke="${lineCol}" stroke-width="2" points="${pts}" />
+      </svg>`;
+    }
+
+    function fmtAge(min) {
+      min = Number(min || 0);
+      if (min < 1) return Math.round(min * 60) + "s";
+      if (min < 60) return min.toFixed(1).replace(/\.0$/, "") + "m";
+      if (min < 1440) return (min / 60).toFixed(1).replace(/\.0$/, "") + "h";
+      return (min / 1440).toFixed(1).replace(/\.0$/, "") + "d";
+    }
+
+    function regimeBadge(reg) {
+      if (reg === "NEW_RUNNER") return `<span class="badge b-enter">NEW</span>`;
+      if (reg === "ACTIVA_MEDIA") return `<span class="badge b-wait">MEDIA</span>`;
+      return `<span class="badge b-lat">ESTAB</span>`;
+    }
+
+    function decBadge(dec) {
+      if (dec.startsWith("ENTRAR") || dec.startsWith("V2_")) return `<span class="badge b-enter">${escHtml(dec)}</span>`;
+      if (dec.startsWith("ESPERAR") || dec.startsWith("PREFILTRO") || dec.startsWith("FUERA_HORARIO")) return `<span class="badge b-wait">${escHtml(dec)}</span>`;
+      return `<span class="badge b-drop">${escHtml(dec)}</span>`;
+    }
+
+    function verdictBadge(v) {
+      if (v === "SUBIO_BIEN") return `<span class="badge b-enter">SUBIÓ BIEN</span>`;
+      if (v === "HUNDIDA_RAPIDA") return `<span class="badge b-drop">HUNDIDA RÁPIDA</span>`;
+      return `<span class="badge b-lat">LATERAL</span>`;
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch("/api/state");
+        const data = await res.json();
+        const k = data.kpis, c = data.config, conn = data.connection_status;
+
+        const mp = document.getElementById("modePill");
+        mp.textContent = conn.mode === "live" ? (conn.connected ? "LIVE PADRE" : "LIVE RECONECTANDO") : "MODO DEMO";
+        mp.className = "pill " + (conn.mode === "live" && conn.connected ? "live" : "demo");
+        const rStats = data.research_stats;
+        const rTxt = (rStats && rStats.enabled) ? ` · Research DB: ${rStats.total_coins} coins / ${rStats.total_observations} obs (50W: ${rStats.audited_obs || 0})` : "";
+        const aTxt = conn.mode === "live" ? ` · 50W Auditadas: ${conn.audits_completed || 0}` : "";
+        document.getElementById("connSub").textContent = `${conn.target_url} · Frames WS: ${conn.frames_received}` + aTxt + rTxt + (conn.last_error ? ` · ${conn.last_error}` : "");
+        document.getElementById("dailySlPill").textContent = `SL Diario Sim: ${fmtUsd(k.daily_loss_used_usd)} / ${fmtUsd(k.daily_stop_loss_usd)}` + (k.daily_stop_hit ? " [STOP]" : "");
+
+        // Tab Simulator KPIs & Controls
+        document.getElementById("kEquity").textContent = fmtUsd(k.equity_usd);
+        document.getElementById("tabSimBadge").textContent = fmtUsd(k.equity_usd);
+        const deployedUsd = Math.max(0, Number(k.equity_usd || 0) - Number(k.balance_usd || 0));
+        document.getElementById("kCashSub").textContent = `Caja: ${fmtUsd(k.balance_usd)} · En pos.: ${fmtUsd(deployedUsd)}`;
+        const pnlEl = document.getElementById("kPnl");
+        pnlEl.textContent = (k.net_pnl_usd >= 0 ? "+" : "") + fmtUsd(k.net_pnl_usd);
+        pnlEl.className = "val " + (k.net_pnl_usd >= 0 ? "pos" : "neg");
+        document.getElementById("kWinRate").textContent = `${k.win_rate_pct}% · ${k.profit_factor.toFixed(2)}`;
+        document.getElementById("kPeak").textContent = `+${k.avg_peak_roi_pct}%`;
+        document.getElementById("kFees").textContent = `${fmtUsd(k.total_fees_paid_usd)} · ${k.avg_latency_slippage_pct >= 0 ? '+' : ''}${k.avg_latency_slippage_pct}%`;
+        document.getElementById("kVerdicts").textContent = `${k.good_rises_count} / ${k.fast_dumps_count}`;
+
+        if (!controlsSynced) {
+          document.getElementById("wB1").value = c.block_1_flow; document.getElementById("vB1").textContent = c.block_1_flow.toFixed(2);
+          document.getElementById("wB2").value = c.block_2_structure; document.getElementById("vB2").textContent = c.block_2_structure.toFixed(2);
+          document.getElementById("wB3").value = c.block_3_wallets; document.getElementById("vB3").textContent = c.block_3_wallets.toFixed(2);
+          document.getElementById("wB4").value = c.block_4_timing; document.getElementById("vB4").textContent = c.block_4_timing.toFixed(2);
+          document.getElementById("cProb").value = c.enter_probability; document.getElementById("vProb").textContent = Math.round(c.enter_probability * 100) + "%";
+          document.getElementById("cStrat").value = c.exit_strategy;
+          document.getElementById("cPreset").value = c.execution_preset;
+          document.getElementById("cAudit").value = c.entry_audit_mode;
+          document.getElementById("cLat").value = c.execution_latency_sec;
+          document.getElementById("cMaxOpen").value = c.max_open_positions;
+          document.getElementById("cFeePct").value = c.platform_fee_pct;
+          document.getElementById("cFee").value = c.tx_fee_usd;
+          document.getElementById("cSlipIn").value = c.entry_slippage_fee_pct;
+          document.getElementById("cSlipOut").value = c.exit_slippage_fee_pct;
+          document.getElementById("cSize").value = c.position_size_usd;
+          document.getElementById("cDsl").value = c.daily_stop_loss_usd;
+          document.getElementById("cAuto").checked = c.auto_trade;
+          document.getElementById("cPrimeOnly").checked = !!c.prime_hours_only;
+          document.getElementById("sPrimeOnly").checked = !!c.prime_hours_only;
+          controlsSynced = true;
+        }
+
+        document.getElementById("eqChart").innerHTML = renderEquitySvg(data.equity_curve);
+        const dg = k.block_diagnostics.subio_bien, db = k.block_diagnostics.hundida_rapida;
+        document.getElementById("diagGood").textContent = k.good_rises_count ? `B1: ${dg.B1} | B2: ${dg.B2} | B3: ${dg.B3} | B4: ${dg.B4}` : "Sin trades aún";
+        document.getElementById("diagBad").textContent = k.fast_dumps_count ? `B1: ${db.B1} | B2: ${db.B2} | B3: ${db.B3} | B4: ${db.B4}` : "Sin hundidas aún";
+
+        const pends = data.pending_orders || [];
+        document.getElementById("pendCnt").textContent = pends.length;
+        document.getElementById("pendingBox").textContent = pends.length
+          ? "Órdenes en vuelo (latencia): " + pends.map(o => `${o.side} ${o.symbol} (${o.reason} @ ${fmtK(o.signal_mc)})`).join(" | ")
+          : "";
+
+        document.getElementById("openCnt").textContent = data.open_trades.length;
+        document.getElementById("openTrades").innerHTML = data.open_trades.length ? data.open_trades.map(t => {
+          const roi = ((t.current_mc / t.entry_mc) - 1) * 100;
+          const exits = t.exits || [];
+          const recovered = exits.reduce((acc, e) => acc + Number(e.proceeds_usd || 0), 0);
+          const invested = Number(t.entry_size_usd || 0);
+          const recPct = invested > 0 ? (recovered / invested) * 100 : 0;
+          const freeRoll = recovered >= invested && invested > 0;
+          const hitReasons = new Set(exits.map(e => e.reason));
+          const isV2 = t.exit_profile === "v2_aguantar_25";
+          const isM45 = t.exit_profile === "v2_mitad_45";
+          const chips = isM45 ? [
+            { k: "TP1_50", lbl: "TP1 50% +45%" },
+            { k: "TRAILING_STOP", lbl: "Trail -18%" },
+            ...(hitReasons.has("TP1_50") ? [{ k: "BREAKEVEN_LOCK", lbl: "BE +5%" }] : []),
+            { k: "STOP_LOSS_HARD", lbl: "SL -48%" },
+          ].map(ch => `<span class="tp-chip ${hitReasons.has(ch.k) ? 'hit' : ''}">${ch.lbl}${hitReasons.has(ch.k) ? ' ✓' : ''}</span>`).join("")
+          : (isV2 || t.exit_profile === "partials_25") ? [
+            { k: "TP1_25", lbl: "TP1 +35%" },
+            { k: "TP2_25", lbl: "TP2 +70%" },
+            { k: "TP3_25", lbl: "TP3 +120%" },
+            { k: "TRAILING_STOP", lbl: isV2 ? "Trail -20%" : "Trail -18%" },
+            ...(hitReasons.has("TP1_25") ? [{ k: "BREAKEVEN_LOCK", lbl: "BE +5%" }] : []),
+            { k: "STOP_LOSS_HARD", lbl: isV2 ? "SL -48%" : "SL -25%" },
+          ].map(ch => `<span class="tp-chip ${hitReasons.has(ch.k) ? 'hit' : ''}">${ch.lbl}${hitReasons.has(ch.k) ? ' ✓' : ''}</span>`).join("") : "";
+          const exitRows = exits.length ? exits.map(e => {
+            const fracPct = Math.round(Number(e.fraction_of_original || 0) * 100);
+            const eCls = Number(e.pnl_usd || 0) >= 0 ? "pos" : "neg";
+            return `<div class="exit-row">
+              <span>${fmtTime(e.timestamp)} · <strong>${escHtml(e.reason)}</strong> ${fracPct}% @ ${fmtK(e.exit_mc)} (${fmtSignedPct(e.gross_roi_pct)})</span>
+              <span>Caja <strong class="pos">+${fmtUsd(e.proceeds_usd)}</strong> <span class="${eCls}">(${fmtUsd(e.pnl_usd)})</span></span>
+            </div>`;
+          }).join("") : `<div style="color:var(--muted);">Esperando ${isM45 ? 'TP1 (+45% para asegurar 50%)' : 'TP1 (+35% para asegurar primer 25%)'}...</div>`;
+          return `<div class="trade-card">
+            <div class="trade-head">
+              <strong>${escHtml(t.symbol)} <span class="badge b-wait">${escHtml(t.audit_source || '')}</span> <span style="color:var(--muted);font-weight:400;">(${t.trade_id} · ${t.token_regime || ''} · ${t.exit_profile || ''})</span></strong>
+              ${verdictBadge(t.verdict)}
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px;">
+              <span>Señal ${fmtK(t.signal_mc || t.entry_mc)} → Fill ${fmtK(t.entry_mc)} → <strong>${fmtK(t.current_mc)}</strong></span>
+              <span class="${roi >= 0 ? 'pos' : 'neg'}"><strong>${fmtSignedPct(roi)}</strong> (Pico +${t.peak_roi_pct}%)</span>
+            </div>
+            ${renderSparkline(t)}
+            <div class="rec-wrap">
+              <div class="rec-head">
+                <span>Recuperado a caja: <strong>${fmtUsd(recovered)}</strong> / ${fmtUsd(invested)} (${recPct.toFixed(0)}%)</span>
+                ${freeRoll ? '<span class="badge b-enter">FREE ROLL ✓</span>' : `<span style="color:var(--muted);">Resta vivo: ${Math.round(t.remaining_fraction * 100)}%</span>`}
+              </div>
+              <div class="rec-bar"><div class="rec-fill" style="width:${Math.min(100, Math.max(0, recPct)).toFixed(1)}%"></div></div>
+            </div>
+            ${chips ? `<div class="tp-steps">${chips}</div>` : ""}
+            <div class="exit-log">${exitRows}</div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:6px;">
+              <span>Realizado: <strong class="${t.realized_pnl_usd >= 0 ? 'pos' : 'neg'}">${fmtUsd(t.realized_pnl_usd)}</strong> · Latente: <strong class="${t.unrealized_pnl_usd >= 0 ? 'pos' : 'neg'}">${fmtUsd(t.unrealized_pnl_usd)}</strong> · Fees ${fmtUsd(t.fees_paid_usd)}</span>
+              <span class="${t.total_pnl_usd >= 0 ? 'pos' : 'neg'}"><strong>Total ${fmtUsd(t.total_pnl_usd)}</strong></span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="sell" onclick="manualSell('${t.trade_id}', 0.25)">Vender 25%</button>
+              <button class="sell" onclick="manualSell('${t.trade_id}', 0.50)">Vender 50%</button>
+              <button class="sell danger" onclick="manualSell('${t.trade_id}', 1.0)">Vender 100%</button>
+            </div>
+          </div>`;
+        }).join("") : '<div style="color:var(--muted);">No hay posiciones abiertas.</div>';
+
+        // Simulator Radar Table
+        document.getElementById("radarBody").innerHTML = data.radar.map(r => {
+          const lz = r.liquidity_zone ? `<span class="purple">${fmtK(r.liquidity_zone.mc_low)}–${fmtK(r.liquidity_zone.mc_high)}</span>` : "-";
+          const decText = r.display_decision || r.decision;
+          const holdersTxt = r.pro_holders ? `${r.holders} <span style="color:var(--cyan);font-size:11px;">(${r.pro_holders} Pro)</span>` : `${r.holders}`;
+          const freshBuysTxt = r.fresh_buys ? `(${r.fresh_buys}b)` : "";
+          const structTxt = `T10:${r.top10_pct ?? 0}% · Dev:${r.dev_pct ?? 0}% · Sn:${r.snipers_count ?? 0}(${r.snipers_pct ?? 0}%) · In:${r.insiders_pct ?? 0}% · Bu:${r.bundles_pct ?? 0}% · Fr:${r.fresh_pct ?? 0}%${freshBuysTxt}`;
+          const ageLabel = r.age_verified === false ? `~${fmtAge(r.age_min)}?` : fmtAge(r.age_min);
+          // Dato de fuera de Padre: sirve cuando Padre no manda la lista de 50.
+          const ocTxt = r.oc_total_holders
+            ? `<div style="font-size:10px;color:var(--muted);">OC: ${r.oc_total_holders}h · T10 ${r.oc_top10 ?? 0}%${r.oc_insiders ? ` · ins ${r.oc_insiders}` : ""}</div>`
+            : "";
+          return `<tr>
+            <td><strong>${escHtml(r.symbol)}</strong> <span style="font-size:10px;color:var(--muted);">(${r.audit_status || 'SOLO_PREFILTRO'})</span></td>
+            <td>${ageLabel} ${regimeBadge(r.regime)}</td>
+            <td>${fmtK(r.mc)}</td>
+            <td>${fmtK(r.vol_5m)}</td>
+            <td>${fmtK(r.liq)}</td>
+            <td>${holdersTxt}${ocTxt}</td>
+            <td style="font-size:11px;color:var(--muted);">${structTxt}</td>
+            <td>${r.blocks.B1.toFixed(0)} / ${r.blocks.B2.toFixed(0)} / ${r.blocks.B3.toFixed(0)} / ${r.blocks.B4.toFixed(0)}</td>
+            <td><strong>${r.probability}%</strong></td>
+            <td>${decBadge(decText)}</td>
+            <td>${lz}</td>
+            <td><button class="buy" onclick="manualBuy('${escHtml(r.address)}')">Sim Buy</button></td>
+          </tr>`;
+        }).join("");
+
+        // Simulator Closed Trades
+        document.getElementById("closedBody").innerHTML = data.closed_trades.map(t => {
+          const exits = t.exits || [];
+          const recovered = exits.reduce((acc, e) => acc + Number(e.proceeds_usd || 0), 0);
+          const invested = Number(t.entry_size_usd || 0);
+          const exitsTxt = exits.map(e => `${escHtml(e.reason)} ${Math.round(Number(e.fraction_of_original || 0) * 100)}% (${fmtSignedPct(e.gross_roi_pct)}, +${fmtUsd(e.proceeds_usd)})`).join("<br/>");
+          return `<tr>
+            <td>${t.trade_id}</td>
+            <td><strong>${escHtml(t.symbol)}</strong> <span style="font-size:10px;color:var(--muted);">(${escHtml(t.audit_source || '')} · ${escHtml(t.exit_profile || '')})</span></td>
+            <td>${fmtK(t.signal_mc || t.entry_mc)} → ${fmtK(t.entry_mc)}</td>
+            <td class="pos">+${t.peak_roi_pct}% (${fmtK(t.peak_mc)})</td>
+            <td style="font-size:11px; color:var(--muted); line-height:1.35;">${exitsTxt}</td>
+            <td>${fmtUsd(invested)} → <strong class="${recovered >= invested ? 'pos' : 'neg'}">${fmtUsd(recovered)}</strong></td>
+            <td class="${t.total_pnl_usd >= 0 ? 'pos' : 'neg'}"><span style="color:var(--muted);font-size:11px;">${fmtUsd(t.fees_paid_usd)}</span> / <strong>${fmtUsd(t.total_pnl_usd)}</strong></td>
+            <td>${escHtml(t.close_reason)}</td>
+            <td>${verdictBadge(t.verdict)}</td>
+          </tr>`;
+        }).join("");
+
+        renderSolana(data.solana, data.radar || []);
+      } catch (e) { console.error(e); }
+    }
+
+    function renderSolana(sol, radar) {
+      if (!sol) return;
+      const sc = sol.config || {};
+      const lk = sol.kpis || {};
+      const solUsd = sol.sol_price_usd ?? lk.sol_price_usd ?? null;
+      lastSolPriceUsd = solUsd;
+      updateTradeUsdHint();
+
+      const pnlEl = document.getElementById("solPanel");
+      const isLiveActive = sol.execution_mode === "LIVE_SOLANA" && !sol.kill_switch;
+      if (pnlEl) pnlEl.style.borderColor = isLiveActive ? "#22c55e" : "#334155";
+
+      const modeTxt = sol.execution_mode + (sol.kill_switch ? " [KILL]" : "");
+      const mp = document.getElementById("solModePill");
+      mp.textContent = modeTxt;
+      mp.className = "pill " + (isLiveActive ? "live" : "demo");
+      const mpTop = document.getElementById("solModePillTop");
+      mpTop.textContent = "SOLANA: " + modeTxt;
+      mpTop.className = "pill " + (isLiveActive ? "live" : "demo");
+      const pauseBtn = document.getElementById("btnPauseBot");
+      if (pauseBtn) {
+        if (sol.execution_mode === "LIVE_SOLANA") {
+          pauseBtn.textContent = "PAUSAR BOT (APAGAR)";
+          pauseBtn.style.background = "#92400e";
+          pauseBtn.style.borderColor = "#b45309";
+          pauseBtn.style.color = "#fef3c7";
+        } else {
+          pauseBtn.textContent = "En Pausa (SIMULADOR)";
+          pauseBtn.style.background = "#1e293b";
+          pauseBtn.style.borderColor = "#334155";
+          pauseBtn.style.color = "#94a3b8";
+        }
+      }
+      document.getElementById("solPricePill").textContent = solUsd ? `SOL: ${fmtUsd(solUsd)}` : "SOL: $--";
+
+      const pk = sol.wallet_pubkey ? `${sol.wallet_pubkey.slice(0, 6)}...${sol.wallet_pubkey.slice(-4)}` : "sin configurar en .env";
+      const balSol = sol.sol_balance !== null && sol.sol_balance !== undefined ? Number(sol.sol_balance) : null;
+      const balUsd = (balSol !== null && solUsd) ? balSol * solUsd : null;
+      const balTxt = balSol !== null ? fmtUsdOrSol(balUsd, balSol) : "-- SOL";
+      document.getElementById("solMeta").textContent = `Wallet: ${pk} · Caja Libre: ${balTxt} · Estado: ${sol.configured ? "Lista" : "Configura .env"}` + (sol.last_error ? ` · ${sol.last_error}` : "");
+      document.getElementById("solPnlPill").textContent = `PnL Hoy: ${fmtUsdOrSol(lk.net_pnl_usd, sol.daily_realized_pnl_sol || 0, true)}`;
+
+      const eqSol = lk.equity_sol !== null && lk.equity_sol !== undefined ? lk.equity_sol : balSol;
+      const eqUsd = lk.equity_usd !== null && lk.equity_usd !== undefined ? lk.equity_usd : ((eqSol !== null && solUsd) ? eqSol * solUsd : null);
+      document.getElementById("tabLiveBadge").textContent = eqUsd !== null ? fmtUsd(eqUsd) : (eqSol !== null ? fmtSol(eqSol) : modeTxt);
+
+      // 6 Real KPIs
+      document.getElementById("rEquity").textContent = eqUsd !== null ? fmtUsd(eqUsd) : (eqSol !== null ? fmtSol(eqSol) : "--");
+      document.getElementById("rEquitySub").textContent = eqSol !== null
+        ? `${fmtSol(eqSol)} · Caja: ${fmtUsdOrSol(lk.free_usd, lk.free_sol ?? balSol)} · En pos.: ${fmtUsdOrSol(lk.deployed_usd, lk.deployed_sol || 0)}`
+        : "Pulsa Probar RPC / Saldo o espera tick live";
+
+      const netPnlSol = Number(lk.net_pnl_sol ?? sol.daily_realized_pnl_sol ?? 0);
+      const netPnlUsd = lk.net_pnl_usd ?? (solUsd ? netPnlSol * solUsd : null);
+      const rPnlEl = document.getElementById("rPnl");
+      rPnlEl.textContent = netPnlUsd !== null ? (netPnlUsd >= 0 ? "+" : "") + fmtUsd(netPnlUsd) : fmtSol(netPnlSol, true);
+      rPnlEl.className = "val " + (netPnlSol >= 0 ? "pos" : "neg");
+      document.getElementById("rPnlSub").textContent = `${fmtSol(netPnlSol, true)} (Real: ${fmtSol(lk.realized_pnl_sol || 0, true)} · Lat: ${fmtSol(lk.unrealized_pnl_sol || 0, true)})`;
+
+      document.getElementById("rWinRate").textContent = `${Number(lk.win_rate_pct || 0)}% · ${Number(lk.profit_factor || 0).toFixed(2)}`;
+      document.getElementById("rWinRateSub").textContent = `${lk.closed_count || 0} cerradas · ${lk.winners_count || 0} ganadoras · ${lk.open_count || 0} abiertas`;
+
+      const recSol = Number(lk.total_recovered_sol || 0);
+      const recUsd = lk.total_recovered_usd ?? (solUsd ? recSol * solUsd : null);
+      document.getElementById("rRecovered").textContent = recUsd !== null ? fmtUsd(recUsd) : fmtSol(recSol);
+      document.getElementById("rRecoveredSub").textContent = fmtSol(recSol);
+
+      const usedSl = Number(sol.daily_loss_used_sol || 0);
+      const maxSl = Number(sc.daily_max_loss_sol || 0.35);
+      document.getElementById("rDailySl").textContent = `${usedSl.toFixed(4)} / ${maxSl.toFixed(2)} SOL`;
+      document.getElementById("rDailySlSub").textContent = solUsd ? `≈ ${fmtUsd(usedSl * solUsd)} / ${fmtUsd(maxSl * solUsd)}` : "Protección automática Kill-Switch";
+
+      document.getElementById("rSolPrice").textContent = solUsd ? fmtUsd(solUsd) : "$--";
+      document.getElementById("rSolWalletSub").textContent = `Wallet: ${pk}`;
+
+      document.getElementById("sCap").textContent = Number(sc.hard_max_sol_cap || 0.25).toFixed(2);
+      const solStrat = sc.exit_strategy || "v2_mitad_45";
+      if (!solanaSynced) {
+        document.getElementById("sMode").value = sol.execution_mode || "SIMULADOR";
+        document.getElementById("sExitStrat").value = solStrat;
+        document.getElementById("sTradeSol").value = sc.trade_sol ?? 0.06;
+        document.getElementById("sPrioFee").value = sc.priority_fee_sol ?? 0.0005;
+        document.getElementById("sDailySl").value = sc.daily_max_loss_sol ?? 0.25;
+        document.getElementById("sMaxOpen").value = sc.max_open_positions ?? 3;
+        solanaSynced = true;
+        updateTradeUsdHint();
+      }
+      const rb = document.getElementById("sRuleBanner");
+      if (rb) {
+        rb.innerHTML = solStrat === "v2_mitad_45"
+          ? `<strong style="color:#f8fafc;">Regla Activa V2 (PF 4.86 Prime):</strong> Liq ≥ $4.5K, Vol5m ≥ $5K, <strong>Vol/MC ≥ 1.2x</strong>, 50W obligatorias (Susp &lt; 30%). Vende <strong>50% en +45%</strong>, Trail <strong>-18%</strong>, BE +5%, SL -48%.`
+          : `<strong style="color:#f8fafc;">Regla Activa V2 (25% Escalonado):</strong> Liq ≥ $4.5K, Vol5m ≥ $5K, Vol/MC ≥ 1.2x. Vende 25% en +35%, +70%, +120%; Trail -20%; BE +5%; Hard SL -48%.`;
+      }
+
+      document.getElementById("realEqChart").innerHTML = renderRealEquitySvg(sol.equity_curve || [], solUsd);
+
+      // Open Real Positions Cards
+      const openP = sol.open_positions || [];
+      document.getElementById("solOpenCnt").textContent = openP.length;
+      document.getElementById("solPositions").innerHTML = openP.length ? openP.map(p => {
+        const roi = p.entry_mc > 0 ? ((p.current_mc / p.entry_mc) - 1) * 100 : 0;
+        const spentSol = Number(p.sol_spent || 0);
+        const recSolPos = Number(p.sol_recovered || 0);
+        const spentUsd = solUsd ? spentSol * solUsd : null;
+        const recUsdPos = solUsd ? recSolPos * solUsd : null;
+        const recPct = spentSol > 0 ? (recSolPos / spentSol) * 100 : 0;
+        const freeRoll = recSolPos >= spentSol && spentSol > 0;
+        const hitReasons = new Set((p.exits || []).map(e => e.reason));
+        const isM45 = solStrat === "v2_mitad_45";
+        const chips = (isM45 ? [
+          { k: "TP1_50", lbl: "TP1 50% +45%" },
+          { k: "TRAILING_STOP", lbl: "Trail -18%" },
+          ...(hitReasons.has("TP1_50") ? [{ k: "BREAKEVEN_LOCK", lbl: "BE +5%" }] : []),
+          { k: "STOP_LOSS_HARD", lbl: "SL -48%" },
+        ] : [
+          { k: "TP1_25", lbl: "TP1 +35%" },
+          { k: "TP2_25", lbl: "TP2 +70%" },
+          { k: "TP3_25", lbl: "TP3 +120%" },
+          { k: "TRAILING_STOP", lbl: "Trail -20%" },
+          ...(hitReasons.has("TP1_25") ? [{ k: "BREAKEVEN_LOCK", lbl: "BE +5%" }] : []),
+          { k: "STOP_LOSS_HARD", lbl: "SL -48%" },
+        ]).map(ch => `<span class="tp-chip ${hitReasons.has(ch.k) ? 'hit' : ''}">${ch.lbl}${hitReasons.has(ch.k) ? ' ✓' : ''}</span>`).join("");
+
+        const txLink = p.buy_signature ? `<a href="https://solscan.io/tx/${escHtml(p.buy_signature)}" target="_blank" style="color:var(--cyan);">Solscan</a>` : "";
+        const exitsHtml = (p.exits || []).length ? (p.exits || []).map(e => {
+          const eSol = Number(e.sol_received || 0);
+          const eUsd = solUsd ? eSol * solUsd : null;
+          const eLink = e.tx_signature ? ` <a href="https://solscan.io/tx/${escHtml(e.tx_signature)}" target="_blank" style="color:var(--cyan);">tx</a>` : "";
+          return `<div class="exit-row">
+            <span>${fmtTime(e.timestamp)} · <strong>${escHtml(e.reason)}</strong> (${fmtSignedPct(e.gross_roi_pct)})${eLink}</span>
+            <span class="pos"><strong>+${fmtUsdOrSol(eUsd, eSol)}</strong></span>
+          </div>`;
+        }).join("") : `<div style="color:var(--muted);">Esperando ${isM45 ? 'TP1 (+45% para asegurar 50%)' : 'TP1 (+35% para asegurar primer 25%)'}...</div>`;
+
+        const remValSol = spentSol * Number(p.remaining_fraction || 0) * ((p.entry_mc > 0 && p.current_mc > 0) ? (p.current_mc / p.entry_mc) : 1);
+        const totalPnlPosSol = recSolPos + remValSol - spentSol;
+        const totalPnlPosUsd = solUsd ? totalPnlPosSol * solUsd : null;
+
+        return `<div class="trade-card">
+          <div class="trade-head">
+            <strong>${escHtml(p.symbol)} <span class="badge ${p.dry_run ? 'b-wait' : 'b-enter'}">${p.dry_run ? 'DRY-RUN' : 'LIVE SOL'}</span> <span style="color:var(--muted);font-weight:400;">(${p.position_id} · ${escHtml(p.profile)})</span></strong>
+            ${txLink}
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span>Fill ${fmtK(p.entry_mc)} → <strong>${fmtK(p.current_mc)}</strong></span>
+            <span class="${roi >= 0 ? 'pos' : 'neg'}"><strong>${fmtSignedPct(roi)}</strong> (Pico +${p.peak_roi_pct}%)</span>
+          </div>
+          ${renderSparkline(p)}
+          <div class="rec-wrap">
+            <div class="rec-head">
+              <span>Recuperado: <strong>${fmtUsdOrSol(recUsdPos, recSolPos)}</strong> / ${fmtUsdOrSol(spentUsd, spentSol)} (${recPct.toFixed(0)}%)</span>
+              ${freeRoll ? '<span class="badge b-enter">FREE ROLL ✓</span>' : `<span style="color:var(--muted);">Resta: ${Math.round((p.remaining_fraction || 0) * 100)}%</span>`}
+            </div>
+            <div class="rec-bar"><div class="rec-fill" style="width:${Math.min(100, Math.max(0, recPct)).toFixed(1)}%"></div></div>
+          </div>
+          <div class="tp-steps">${chips}</div>
+          <div class="exit-log">${exitsHtml}</div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:6px;">
+            <span>Invertido: <strong>${fmtUsdOrSol(spentUsd, spentSol)}</strong> · Vivo est.: <strong>${fmtUsdOrSol(solUsd ? remValSol * solUsd : null, remValSol)}</strong></span>
+            <span class="${totalPnlPosSol >= 0 ? 'pos' : 'neg'}"><strong>PnL ${fmtUsdOrSol(totalPnlPosUsd, totalPnlPosSol, true)}</strong></span>
+          </div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button class="sell" onclick="liveSell('${p.position_id}', 0.25)">Vender 25%</button>
+            <button class="sell" onclick="liveSell('${p.position_id}', 0.50)">Vender 50%</button>
+            <button class="sell danger" onclick="liveSell('${p.position_id}', 1.0)">Vender 100%</button>
+          </div>
+        </div>`;
+      }).join("") : '<div style="color:var(--muted);">No hay posiciones reales abiertas ahora mismo. Cuando el Decisor V2 acepte una entrada en LIVE_SOLANA aparecerá aquí.</div>';
+
+      // V2 Decision Radar Table (What the bot sees and WHY it accepts or rejects)
+      document.getElementById("solRadarCnt").textContent = radar.length;
+      document.getElementById("solRadarBody").innerHTML = radar.length ? radar.map(r => {
+        const wa = r.wallet_audit || {};
+        const aud = Number(wa.total_audited || 0);
+        const cl = Number(wa.cluster_wallets || 0);
+        const trPct = Math.round(Number(wa.trapped_ratio || 0) * 100);
+        const frPct = aud > 0 ? Math.round((Number(wa.fresh_wallets || 0) / aud) * 100) : Math.round(Number(r.fresh_pct || 0));
+        const w50Txt = aud >= 5 ? `✓ ${aud}w · Cl:${cl} · Tr:${trPct}% · Fr:${frPct}%` : `Pendiente (${aud}w)`;
+        const vel = Number(r.holders_vel_5s || 0);
+        const velTxt = vel !== 0 ? ` <span class="${vel >= 2 ? 'pos' : 'neg'}">(${vel > 0 ? '+' : ''}${vel}/5s)</span>` : "";
+        const netV = Number(r.net_vol_usd || 0);
+        const ageLabel = r.age_verified === false ? `~${fmtAge(r.age_min)}?` : fmtAge(r.age_min);
+        const v2Dec = r.v2_profile || r.display_decision || r.decision;
+        const v2Reason = r.v2_reason || "Sin motivo registrado";
+        return `<tr>
+          <td><strong>${escHtml(r.symbol)}</strong></td>
+          <td>${ageLabel} ${regimeBadge(r.regime)}</td>
+          <td>${fmtK(r.mc)}</td>
+          <td>${fmtK(r.vol_5m)} <span class="${netV >= 0 ? 'pos' : 'neg'}" style="font-size:11px;">(${netV >= 0 ? '+' : ''}${fmtK(netV)})</span></td>
+          <td>${fmtK(r.liq)}</td>
+          <td>${r.holders}${velTxt}</td>
+          <td style="font-size:11px; color:var(--muted);">${w50Txt}</td>
+          <td>${decBadge(v2Dec)}</td>
+          <td><span class="reason-pill ${r.v2_should_enter ? 'accept' : ''}">${escHtml(v2Reason)}</span></td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="9" style="color:var(--muted);">Esperando tokens de Padre Trenches...</td></tr>';
+
+      // Closed Real Trades
+      const closedP = sol.closed_positions || [];
+      document.getElementById("solClosedCnt").textContent = closedP.length;
+      document.getElementById("solClosedBody").innerHTML = closedP.length ? closedP.map(p => {
+        const spent = Number(p.sol_spent || 0);
+        const rec = Number(p.sol_recovered || 0);
+        const pnlSol = rec - spent;
+        const pnlUsd = solUsd ? pnlSol * solUsd : null;
+        const spentUsd = solUsd ? spent * solUsd : null;
+        const recUsd = solUsd ? rec * solUsd : null;
+        const exitsTxt = (p.exits || []).map(e => `${escHtml(e.reason)} ${Math.round(Number(e.fraction_of_original || 0) * 100)}% (${fmtSignedPct(e.gross_roi_pct)}, +${fmtSol(e.sol_received)})`).join("<br/>") || "-";
+        const ataBadge = p.ata_closed ? ' <span class="badge b-enter">ATA Rent ✓</span>' : "";
+        const txL = p.buy_signature ? `<a href="https://solscan.io/tx/${escHtml(p.buy_signature)}" target="_blank" style="color:var(--cyan);">Buy Tx</a>` : "-";
+        return `<tr>
+          <td>${p.position_id}</td>
+          <td><strong>${escHtml(p.symbol)}</strong> <span style="font-size:10px;color:var(--muted);">(${escHtml(p.profile)})</span></td>
+          <td>${fmtK(p.entry_mc)} → <span class="pos">+${p.peak_roi_pct}%</span> (${fmtK(p.peak_mc)})</td>
+          <td style="font-size:11px; color:var(--muted); line-height:1.35;">${exitsTxt}</td>
+          <td>${fmtUsdOrSol(spentUsd, spent)} → <strong class="${rec >= spent ? 'pos' : 'neg'}">${fmtUsdOrSol(recUsd, rec)}</strong></td>
+          <td class="${pnlSol >= 0 ? 'pos' : 'neg'}"><strong>${fmtUsdOrSol(pnlUsd, pnlSol, true)}</strong></td>
+          <td>${escHtml(p.close_reason || "-")}${ataBadge}</td>
+          <td>${txL}</td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="8" style="color:var(--muted);">Todavía no hay posiciones reales cerradas.</td></tr>';
+
+      // Recent On-Chain Events
+      const evs = (sol.recent_events || []).slice(0, 8);
+      document.getElementById("solEvents").innerHTML = evs.length
+        ? evs.map(e => `<div style="padding:3px 0; border-bottom:1px dashed rgba(38,48,70,0.5);">
+            <span style="color:#64748b;">${fmtTime(e.timestamp)}</span> ·
+            <span class="badge ${e.ok ? 'b-enter' : 'b-drop'}">${escHtml(e.action)}</span>
+            <strong>${escHtml(e.symbol)}</strong> · ${escHtml(e.detail)}
+            ${e.signature ? `<a href="https://solscan.io/tx/${escHtml(e.signature)}" target="_blank" style="color:var(--cyan); margin-left:6px;">Solscan</a>` : ""}
+          </div>`).join("")
+        : "Sin eventos on-chain aún.";
+    }
+
+    async function togglePrimeHours(checked) {
+      document.getElementById("cPrimeOnly").checked = !!checked;
+      document.getElementById("sPrimeOnly").checked = !!checked;
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prime_hours_only: !!checked }),
+      });
+      await refresh();
+    }
+
+    async function saveSolanaConfig() {
+      const mode = document.getElementById("sMode").value;
+      const tradeSol = Number(document.getElementById("sTradeSol").value);
+      let confirmLive = false;
+      if (mode === "LIVE_SOLANA") {
+        confirmLive = window.confirm(`¿Activar trading REAL en Solana con ${tradeSol} SOL por entrada?\n\nAsegúrate de haber probado primero con "Probar RPC / Saldo" y "DRY_RUN_SOLANA".`);
+        if (!confirmLive) return;
+      }
+      const resp = await fetch("/api/live/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          execution_mode: mode,
+          confirm_live: confirmLive,
+          exit_strategy: document.getElementById("sExitStrat").value,
+          trade_sol: tradeSol,
+          priority_fee_sol: Number(document.getElementById("sPrioFee").value),
+          daily_max_loss_sol: Number(document.getElementById("sDailySl").value),
+          max_open_positions: Number(document.getElementById("sMaxOpen").value),
+          kill_switch: false,
+        }),
+      });
+      const fb = document.getElementById("solFeedback");
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ detail: "Error" }));
+        fb.style.color = "#ef4444";
+        fb.textContent = "Error: " + (err.detail || resp.statusText);
+      } else {
+        fb.style.color = "#22c55e";
+        fb.textContent = `Modo Solana actualizado a ${mode}.`;
+        solanaSynced = false;
+      }
+      await refresh();
+    }
+
+    async function testSolanaConn() {
+      const fb = document.getElementById("solFeedback");
+      fb.style.color = "#38bdf8";
+      fb.textContent = "Probando RPC Helius y leyendo saldo...";
+      const res = await (await fetch("/api/live/test-connection", { method: "POST" })).json();
+      if (res.ok) {
+        fb.style.color = "#22c55e";
+        const usdTxt = res.sol_price_usd ? ` (≈ ${fmtUsd(res.sol_balance * res.sol_price_usd)} @ ${fmtUsd(res.sol_price_usd)}/SOL)` : "";
+        fb.textContent = `RPC OK (${res.latency_ms}ms) · Wallet ${res.wallet_pubkey} · Saldo: ${res.sol_balance} SOL${usdTxt}`;
+      } else {
+        fb.style.color = "#ef4444";
+        fb.textContent = `RPC Error: ${res.error}`;
+      }
+      await refresh();
+    }
+
+    async function liveSell(position_id, fraction) {
+      await fetch("/api/live/sell", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ position_id, fraction }),
+      });
+      await refresh();
+    }
+
+    async function resetSolanaSession() {
+      if (!window.confirm("¿Archivar el historial cerrado de la sesión anterior y reiniciar el SL Diario / gráfica real a 0.0000 SOL?\n\nTus posiciones abiertas y tu saldo real de wallet NO se tocan.")) return;
+      const res = await (await fetch("/api/live/reset-session", { method: "POST" })).json();
+      const fb = document.getElementById("solFeedback");
+      fb.style.color = "#22c55e";
+      fb.textContent = `Nueva sesión iniciada: archivadas ${res.archived_closed || 0} cerradas, SL Diario reiniciado a 0.0000 SOL.`;
+      await refresh();
+    }
+
+    async function pauseSolanaBot() {
+      if (!window.confirm("¿PAUSAR el bot (pasar a SIMULADOR)?\n\nNo abrirá nuevas compras reales. Las posiciones abiertas seguirán gestionándose con su TP/SL (usa PÁNICO si también quieres vender todo ahora).")) return;
+      const resp = await fetch("/api/live/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ execution_mode: "SIMULADOR" }),
+      });
+      const fb = document.getElementById("solFeedback");
+      if (resp.ok) {
+        fb.style.color = "#f59e0b";
+        fb.textContent = "Bot PAUSADO (modo SIMULADOR): no abrirá nuevas compras reales.";
+        solanaSynced = false;
+      } else {
+        const err = await resp.json().catch(() => ({ detail: "Error" }));
+        fb.style.color = "#ef4444";
+        fb.textContent = "Error al pausar: " + (err.detail || resp.statusText);
+      }
+      await refresh();
+    }
+
+    async function panicSolana() {
+      if (!window.confirm("¿Activar KILL-SWITCH y vender el 100% de TODAS las posiciones activas en Solana?")) return;
+      const res = await (await fetch("/api/live/panic", { method: "POST" })).json();
+      document.getElementById("solFeedback").textContent = `PÁNICO ejecutado: cerradas ${ (res.closed_positions || []).length }, fallidas ${(res.failed_positions || []).length }.`;
+      solanaSynced = false;
+      await refresh();
+    }
+
+    async function saveConfig() {
+      const primeChecked = document.getElementById("cPrimeOnly").checked;
+      document.getElementById("sPrimeOnly").checked = primeChecked;
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          block_1_flow: Number(document.getElementById("wB1").value),
+          block_2_structure: Number(document.getElementById("wB2").value),
+          block_3_wallets: Number(document.getElementById("wB3").value),
+          block_4_timing: Number(document.getElementById("wB4").value),
+          enter_probability: Number(document.getElementById("cProb").value),
+          exit_strategy: document.getElementById("cStrat").value,
+          execution_preset: document.getElementById("cPreset").value,
+          entry_audit_mode: document.getElementById("cAudit").value,
+          execution_latency_sec: Number(document.getElementById("cLat").value),
+          max_open_positions: Number(document.getElementById("cMaxOpen").value),
+          platform_fee_pct: Number(document.getElementById("cFeePct").value),
+          tx_fee_usd: Number(document.getElementById("cFee").value),
+          entry_slippage_fee_pct: Number(document.getElementById("cSlipIn").value),
+          exit_slippage_fee_pct: Number(document.getElementById("cSlipOut").value),
+          position_size_usd: Number(document.getElementById("cSize").value),
+          daily_stop_loss_usd: Number(document.getElementById("cDsl").value),
+          auto_trade: document.getElementById("cAuto").checked,
+          prime_hours_only: primeChecked,
+        }),
+      });
+      await refresh();
+    }
+
+    async function manualBuy(address) {
+      await fetch("/api/trade/buy", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address }),
+      });
+      await refresh();
+    }
+
+    async function manualSell(trade_id, fraction) {
+      await fetch("/api/trade/sell", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trade_id, fraction }),
+      });
+      await refresh();
+    }
+
+    async function resetSim() {
+      await fetch("/api/reset", { method: "POST" });
+      await refresh();
+    }
+
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
