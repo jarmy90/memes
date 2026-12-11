@@ -197,6 +197,9 @@ class ResearchRecorder:
         self.session_id = uuid.uuid4().hex[:12]
         self._seq = 0
         self._active: dict[str, list[_ActiveObs]] = {}
+        # Observaciones que cruzan max_track_sec en este tick: ya cumplieron su
+        # ultimo horizonte y se guardan una vez mas antes de salir de RAM.
+        self._pending_final: list[_ActiveObs] = []
         self._obs_count_by_addr: dict[str, int] = {}
         self._peak_mc_by_addr: dict[str, float] = {}
         self._recent_by_addr: dict[str, list[tuple[float, float, int, float, float]]] = {}
@@ -512,7 +515,7 @@ class ResearchRecorder:
     ) -> None:
         r = obs.row
         elapsed = max(0.0, ts - float(r["t0"]))
-        if elapsed > self.max_track_sec:
+        if elapsed > self.max_track_sec + 60.0:
             return
 
         if elapsed <= 5.0:
@@ -830,6 +833,11 @@ class ResearchRecorder:
             self._update_observation(obs, snap, res, display_decision, audit_eligible, audit_source, mc, ts)
             if ts - float(obs.row["t0"]) <= self.max_track_sec:
                 still_active.append(obs)
+            else:
+                # Ticks a 1800.0s exactos no existen: sin este guardado final,
+                # mc_30m se quedaba siempre en NULL.
+                if not any(o is obs for o in self._pending_final):
+                    self._pending_final.append(obs)
         if still_active:
             self._active[addr] = still_active
 
@@ -887,6 +895,11 @@ class ResearchRecorder:
                 if obs.dirty:
                     dirty_rows.append(tuple(obs.row[c] for c in _COLUMNS))
                     obs.dirty = False
+        for obs in self._pending_final:
+            if obs.dirty:
+                dirty_rows.append(tuple(obs.row[c] for c in _COLUMNS))
+                obs.dirty = False
+        self._pending_final.clear()
 
         if dirty_rows:
             placeholders = ",".join(["?"] * len(_COLUMNS))

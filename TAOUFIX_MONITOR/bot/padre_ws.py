@@ -1038,7 +1038,7 @@ class PadreWalletAuditor:
         cooldown_sec: float = 120.0,
         queue_size: int = 40,
         workers: int = 1,
-        audit_timeout: float = 45.0,
+        audit_timeout: float = 70.0,
     ) -> None:
         self.cdp_port = cdp_port
         self.tracker = tracker
@@ -1380,6 +1380,9 @@ class PadreWalletAuditor:
             except asyncio.TimeoutError:
                 self.audits_timeout += 1
                 self.last_error = f"timeout de auditoria en {mint[:8]}"
+                # Un timeout tambien es un fallo de la ficha: se le da el mismo
+                # descanso de 10 min que a una vacia. Si no, las mismas monedas
+                # dificiles se reintentan cada 3 min y ocupan a los 4 auditores.
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001

@@ -18,7 +18,6 @@ OUT = ROOT / "TAOUFIX_MONITOR_LAPTOP.zip"
 
 TOP_FILES = [
     "requirements.txt",
-    ".env.example",
     "DOSSIER_METODO_TAOUFIX.md",
     "MODELO_PROBABILISTICO.md",
     "FASE1_MONITOR_PERFECTO.md",

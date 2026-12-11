@@ -137,7 +137,7 @@ def check_coverage() -> None:
     pct = round(aud / max(tot, 1) * 100.0, 1)
     print(f"  Monedas que pasan tus filtros: {tot}")
     print(f"  Con 50 wallets auditadas: {aud} ({pct}%)")
-    print(f"  [{'OK' if pct >= 70 else 'AVISO'}] {'Cobertura valida' if pct >= 70 else 'Aun baja: deja correr el monitor'}")
+    print(f"  [{'OK' if pct >= 90 else 'AVISO'}] {'Cobertura valida' if pct >= 90 else 'Aun baja: objetivo 90%'}")
     print("  Por franja:")
     for s, n, a in cur.execute(
         """SELECT session_bucket_0, COUNT(DISTINCT address),
