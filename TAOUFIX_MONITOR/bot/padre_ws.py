@@ -1213,6 +1213,10 @@ class PadreWalletAuditor:
                     nav_error = ""
                     frames_seen = 0
                     reason = "no_entries"
+                    # Que contesto la pagina al clic de "Holders": sirve para
+                    # saber si la pestana carga bien y el clic falla (NOT_FOUND)
+                    # o si el problema es que Padre no manda la lista.
+                    click_note = ""
 
                     while time.time() - t0 < 26.0:
                         elapsed = time.time() - t0
@@ -1246,6 +1250,14 @@ class PadreWalletAuditor:
                         msg = json.loads(raw)
                         if msg.get("id") == 2 and msg.get("error"):
                             nav_error = str(msg["error"].get("message") or "navegacion fallida")
+                            continue
+                        if msg.get("id") in (11, 12):
+                            if msg.get("error"):
+                                click_note = "click_error"
+                            else:
+                                _v = ((msg.get("result") or {}).get("result") or {}).get("value")
+                                if isinstance(_v, str):
+                                    click_note = _v.strip()[:20]
                             continue
                         if msg.get("method") != "Network.webSocketFrameReceived":
                             continue
@@ -1310,7 +1322,10 @@ class PadreWalletAuditor:
                                         m.get("result", {}).get("result", {}).get("value", "")
                                     )
                                     if reason == "no_entries":
-                                        reason = f"no_entries url={url_now[-38:] or 'vacia'}"
+                                        reason = (
+                                            f"no_entries url={url_now[-24:] or 'vacia'}"
+                                            f" cl={click_note or '-'}"
+                                        )
                                     break
                         except Exception:
                             reason = "tab_dead"
