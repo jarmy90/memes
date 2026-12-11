@@ -36,11 +36,16 @@ def evaluate_v2_entry(
     mc = float(card.market_cap_usd)
     if mc <= 0.0:
         return V2Decision(False, "DESCARTAR", "MC no verificada", session_bucket)
-    if not card.age_verified:
+    if not card.age_verified and card.age_minutes < 1.0:
         # Normal en monedas recien vistas: la fecha llega en el siguiente dato.
         return V2Decision(
             False, "DESCARTAR", "Edad aun no verificada (se resuelve en ~1 min)", session_bucket
         )
+    # Si la fecha no llega, `age_minutes` es el tiempo desde que la vimos nacer.
+    # Es un minimo, no una edad exacta: sirve para la Formula A (no usa edad) y
+    # no sirve para la Formula B (exige <=5 min de verdad). Antes una moneda con
+    # 47 wallets y 3 minutos se quedaba parada para siempre en este aviso.
+    age_exact = bool(card.age_verified)
 
     wa = result.wallet_audit or {}
     total_audited = int(wa.get("total_audited", 0) or 0)
@@ -135,6 +140,7 @@ def evaluate_v2_entry(
         and trapped_ratio < 0.25
         and suspicious_ratio < 0.30
         and vol_5m >= 5000.0
+        and age_exact
         and card.age_minutes <= 5.0
         and mc < 8000.0
         and snapshot.holders_vel_5s >= 2

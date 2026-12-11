@@ -91,7 +91,11 @@ def check_onchain(st: dict) -> bool:
     radar_n = len(st.get("radar") or [])
     if radar_n:
         print(f"  Monedas del radar con holders de fuera: {with_oc} de {radar_n}")
-    good = done > 0 and (total == 0 or rate >= 70.0)
+    if total == 0:
+        # Apagada a proposito: la fuente principal es Padre. No es un fallo.
+        print("  [OK] Apagada (solo Padre). Se activa con ONCHAIN_FALLBACK=1")
+        return True
+    good = done > 0 and rate >= 70.0
     print(f"  [{'OK' if good else 'AVISO'}] {'Fuente externa funcionando' if good else 'Fuente externa lenta o fallando'}")
     return good
 

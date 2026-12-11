@@ -1093,7 +1093,11 @@ class PadreWalletAuditor:
     async def _audit_single_mint(self, mint: str) -> int:
         """Audita una moneda. Si la pestana muere o no navega, reintenta una vez."""
         rows, reason = await self._audit_attempt(mint)
-        if rows <= 0 and reason in ("tab_dead", "nav_fail", "no_frames"):
+        # El motivo puede llevar detalles detras ("nav_fail ERR_ABORTED",
+        # "no_entries url=..."): se compara solo la primera palabra. Antes
+        # `nav_fail` nunca reintentaba porque el texto no coincidia exacto.
+        base_reason = reason.split(" ", 1)[0]
+        if rows <= 0 and base_reason in ("tab_dead", "nav_fail", "no_frames"):
             await asyncio.sleep(1.0)
             rows2, reason2 = await self._audit_attempt(mint)
             if rows2 > 0:
