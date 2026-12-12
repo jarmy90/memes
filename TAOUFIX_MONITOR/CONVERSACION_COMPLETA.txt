@@ -1,0 +1,211 @@
+==============================================================================
+TAOUFIX - TODO LO QUE HEMOS HABLADO Y MEDIDO (documento de traspaso)
+Generado el 2026-12-12 para el Freebuff Desktop del portatil.
+Lee esto antes de tocar nada. Aqui esta el porque de cada decision.
+==============================================================================
+
+0. RESUMEN EN 10 LINEAS
+------------------------------------------------------------------------------
+- El monitor nocturno TAOUFIX_MONITOR lleva ~20 h grabando datos. Graba bien.
+- Estamos auditando los datos para decidir UNA cosa: montar o no un bot real
+  de memecoins. Todavia NO se ha montado ningun bot.
+- El edge medido con costes reales x2 sale ~1,16 de Profit Factor y el IC95
+  cruza el cero => SIN EDGE demostrado.
+- La ganancia esta concentrada en 3 monedas. Quitando las 3 mejores, sobra poco.
+- La unica variable que ordena con claridad es la EDAD: las monedas jovenes
+  (runners) aguantan, las viejas pierden.
+- Por eso el ultimo paso fue medir SOLO runners (<= 25 min) y, dentro de ellos,
+  cada pista de entrada por separado, para ver donde estan los ganadores.
+- Ese script nuevo es scripts/runners_edge.py. Ya esta en el ZIP.
+- Tambien esta scripts/edge_worst_case.py: cuenta las monedas sin datos como
+  perdida total, para ver si el edge sobrevive al peor caso.
+- Regla de oro: NO se toca el scoring, ni los umbrales, ni los vetos del coach.
+  El monitor es de SOLO LECTURA (SIMULADOR, kill switch en False).
+- La decision de montar el bot se toma con: costes x2 + IC95 > 0 + PF >= 1,3 +
+  positivo en las DOS mitades del walk-forward. No con el informe optimista.
+
+1. QUE ES EL PROYECTO
+------------------------------------------------------------------------------
+TAOUFIX_MONITOR es un monitor de memecoins en Solana. Escucha un websocket
+(servicio "Padre"), apunta cada moneda nueva y cada tick de precio, y guarda
+todo en SQLite. Tiene un "coach" (decisor_v2) que clasifica cada moneda:
+ENTRAR_TEMPRANO, DESCARTAR, etc. Hoy corre en modo SIMULADOR: decide, pero no
+manda ordenes reales. El kill switch esta en False.
+
+Ficheros que importan:
+  bot/research.py        -> esquema de la tabla observations (las pistas de t0)
+  bot/research_report.py -> informe de mercado (lo que te manda cada noche)
+  bot/decisor_v2.py      -> filtros reales del coach
+  bot/analyze_edge.py    -> simulador de PnL y estadisticas (el corazon de todo)
+  bot/outcome_tracker.py -> sigue cada moneda hasta su desenlace
+  bot/scoring.py         -> puntuacion. PROHIBIDO tocarlo sin pedirlo antes.
+
+2. AUDITORIA DEL REPORTE (la primera que hicimos)
+------------------------------------------------------------------------------
+Se reviso el informe que mandaste (res43tad6s(2).txt). Conclusiones:
+
+- 1.635 intentos de auditoria, 1.382 completadas (84,5%), 247 vacias (15,1%).
+- 1,53 M mensajes de websocket, 886 monedas, 170.313 ticks.
+- Un tick cada 15,3 s de media.
+- Cobertura por tramos: 75-78% entre 30 s y 1 h. Plana. No se degrada.
+- El cruce Padre <-> desenlace es del 100%: no se pierden monedas por el camino.
+- Las monedas que se caen tambien tienen datos (no hay hueco por caidas).
+- Cobertura de tus 4 filtros: 97,6% (40 de 41 monedas con todos los datos).
+- EL FALLO GORDO: 194 monedas (21,9%) no tienen NI UN tick. No se sabe si
+  ganaron o perdieron. Ese es el sesgo que hoy no se puede medir sin tus bases.
+- Recogida correcta. La paradoja es otra: medimos bien y no hay edge.
+
+3. EL EDGE QUE HAY (o que no hay)
+------------------------------------------------------------------------------
+Medido con analyze_edge --independent sobre 690 monedas con >= 4 ticks y
+>= 240 s:
+
+  costes x1:  PF 1,48   IC95 [9,44 ; 42,74]   PF sin las 3 mejores 1,33
+  costes x2:  PF 1,16   IC95 [-5,43 ; 26,18]  PF sin las 3 mejores 1,03
+  walk-forward: mitad antigua 1,31 (IC cruza 0) / mitad reciente 1,74
+  VEREDICTO: SIN EDGE.
+
+Que significa: con costes reales (x2) la ventaja desaparece y el intervalo de
+confianza incluye el cero. Es decir, con estos datos no se puede afirmar que
+ganemos dinero. Ademas, la ganancia esta en 3 monedas: NOAF sola da +136.234$.
+Quitando esas 3, el PF cae a 1,03. Eso no es un negocio, es suerte.
+
+Que SI separa a los ganadores (pistas que repetian):
+  - holders subiendo rapido
+  - net volume fuerte (compras - ventas)
+  - fresh wallets
+Que NO separa (plano o al reves):
+  - liquidez (plana)
+  - bundlers, snipers, top10 (al reves o planos)
+
+Sobre tus 4 filtros del coach: son VETOS. Descartan el 75,6% de las monedas,
+con 1.410 falsos negativos y 0 falsos positivos. Es decir: el coach tira
+monedas que luego suben. Eso explica parte de la paradoja. Pero NO se toca
+todavia: cambiarlo rompe la comparabilidad de los datos nuevos.
+
+4. POR EDAD: LA UNICA PISTA CLARA
+------------------------------------------------------------------------------
+Datos nuevos (2 dias: 2026-12-11 N=466, 2026-12-12 N=218):
+  edad <= 5 min   PF 1,66
+  edad > 6 h      PF 0,27
+  TARDE_PRE_USA   PF 1,84  IC95 [13,43 ; 77,81]  N=224   <- la mejor franja
+  MANANA_EU       PF 1,81 pero el IC cruza 0
+  PRIME_USA_20_05 PF 1,17
+  hora UTC 12-13  PF 0,21 / 0,70  <- evitar
+  DESCARTAR 1,48 vs ENTRAR_TEMPRANO 1,52  <- el coach casi no separa
+Conclusion: la edad es lo unico que ordena. De ahi el foco en runners.
+
+5. LO ULTIMO QUE SE HIZO (esto es lo que corre ahora en el portatil)
+------------------------------------------------------------------------------
+Pediste: "centrate en los runners y en las pistas que nos dicen donde estan
+los ganadores". Se crearon dos scripts:
+
+A) scripts/runners_edge.py  (NUEVO, commit 031b4b1)
+   Filtra solo runners: edad <= 25 min, >= 4 ticks, >= 240 s de serie.
+   Base de comparacion = todos los runners con costes x2. Ademas mide la
+   mitad antigua y la mitad reciente (walk-forward).
+   Luego mide 16 pistas de t0, UNA POR UNA, y cada una con su lift (cuanto
+   mejora sobre la base), su PF, su PF sin las 3 mejores y su IC95:
+     velocidad holders 5s, velocidad holders 30s, volumen 5m/MC, volumen 5m ($),
+     net vol, liquidez, holders, MC de entrada, bundler wallets, clusters,
+     fresh wallet ratio, trapped ratio, organic ratio, top10 %, snipers %,
+     caida desde el pico.
+   Marca "PISTA FUERTE" solo si el IC95 no toca el cero Y la media supera la
+   base. Ordena las 15 mejores por lift.
+   Al final prueba 3 combinaciones:
+     A: <= 5 min + holders suben + net vol > 0
+     B: A + vol/MC >= 0,5
+     C: B + franja TARDE_PRE_USA (14-20 Madrid)
+   y da veredicto de cada combo. Tambien saca PF por franja y por hora Madrid.
+
+B) scripts/edge_worst_case.py  (commit eae20ae)
+   Cuenta cada moneda sin serie como perdida del 100% (-250$) y vuelve a medir.
+   Sirve para saber si el edge aguanta el peor caso, es decir, si las 194
+   monedas sin datos son las que mueren en segundos. Incluye veredicto de
+   runners.
+
+   NOTA: este script fallo en tu portatil ("can't open file ... edge_worst_case.py")
+   porque tu copia era vieja, no porque el script este mal. Con el ZIP nuevo
+   ya existe.
+
+Prueba previa con la muestra vieja (481 monedas, 383 runners), para que sepas
+que esperar:
+  base x2: PF 1,37  IC95 [-0,47 ; 44,84]
+  pistas fuertes: holders +4/5s (+51,66$), net vol >= 0,5 (+94,81$),
+                  vol/MC < 0,5x (+73,81$)  <- OJO: esto CONTRADICE tu informe
+                  nuevo, donde vol/MC alto era mejor
+  tambien salian bundlers >= 3 y clusters >= 3
+  combo A: "EDGE CANDIDATO", N=149, media 41,44$
+  holders_vel_30s y drawdown_from_peak_0: vacias (0% distinto de 0) en esa base
+
+6. COMO SE MIDE (para que no se discuta el metodo)
+------------------------------------------------------------------------------
+- Cada trade arriesga 250$ (SIZE).
+- Costes: comision 1%, 1,05$ por transaccion, slippage 1% / 1,5%, latencia
+  1,5 s, stop en el tick siguiente.
+- "x2" = se doblan comision, transaccion y slippage. Es el caso realista.
+- PF sin top3 = Profit Factor quitando las 3 mejores monedas. Si cae a ~1,
+  la ganancia era de 3 monedas.
+- IC95 = intervalo de confianza al 95% de la media. Si incluye el 0, no se
+  puede afirmar que gane.
+- Walk-forward = partir por fecha: funciona en la mitad antigua Y en la nueva.
+
+7. REGLAS QUE NO SE TOCAN
+------------------------------------------------------------------------------
+1. El monitor es SOLO LECTURA. SIMULADOR. Kill switch en False. Sin ordenes.
+2. No cambiar scoring, umbrales ni vetos del coach. Solo se RECOMIENDAN.
+   Cambiarlos ahora rompe la comparabilidad de los datos nuevos.
+3. No cambiar el radar hasta terminar la medicion.
+4. No tocar las bases de datos (research.db, independent_outcomes.db).
+   Son 20 h de trabajo. Solo se leen.
+5. No borrar la carpeta data\. Si se borra, se vuelve a cero.
+6. Los scripts nuevos NO estan en main: estan en la rama
+   freebuff/a8a5491ac430d1dac5d69916. El ZIP sale de ahi.
+
+8. QUE FALTA / SIGUIENTE PASO
+------------------------------------------------------------------------------
+1. Correr runners_edge.py con los datos del portatil y guardar runners.txt.
+2. Cruzar con el informe anterior: solo aceptar pistas que repitan en las dos
+   muestras. Hoy las candidatas son holders subiendo y net vol fuerte.
+3. Correr edge_worst_case.py para saber si el edge sobrevive al peor caso.
+4. Decidir con datos:
+   - si un combo runner mantiene x2, IC95 > 0 y PF_sin_top3 > 1 -> montar el
+     bot SOLO con esa ventana;
+   - si no -> decirlo claro y seguir midiendo. No montar nada por ilusion.
+
+Comandos (PowerShell, dentro de C:\Users\j\Documents\TAOUFIX\TAOUFIX_MONITOR):
+  py -3 scripts\runners_edge.py | Tee-Object -FilePath runners.txt
+  py -3 scripts\edge_worst_case.py | Tee-Object -FilePath peor.txt
+Si Tee-Object falla:
+  py -3 scripts\runners_edge.py | Out-File runners.txt
+
+9. ESTADO DEL PORTATIL (12-12-2026)
+------------------------------------------------------------------------------
+- La copia del portatil era vieja: le faltaban los dos scripts nuevos.
+  Por eso el primer comando fallo. No habia nada roto.
+- Solucion: descargar el ZIP y descomprimir en C:\Users\j\Documents\TAOUFIX
+  (la carpeta que CONTIENE TAOUFIX_MONITOR), eligiendo "Reemplazar archivos".
+  El ZIP no trae data\, asi que tus 20 h se quedan donde estan.
+- Nunca descomprimir dentro de TAOUFIX_MONITOR: quedaria
+  TAOUFIX_MONITOR\TAOUFIX_MONITOR.
+
+Ficheros de datos (no estan en el ZIP, son tuyos):
+  data\research.db                4.651 observaciones / 886 monedas / 88,6% con 50 wallets
+  data\independent_outcomes.db    tracker: CLOSED 329 / TRACKING 54 / UNKNOWN_EXCLUDED 91
+  ventana grabada: 1.181,9 min (~20 h)
+
+10. TRAMPAS CONOCIDAS
+------------------------------------------------------------------------------
+- Los tests bot/tests/test_simulator.py y test_scoring.py no corren en la nube
+  (faltan msgpack y requests). No es una regresion: es el entorno.
+- Al commitear desde la nube hay que poner identidad a mano:
+  git -c user.name=TAOUFIX -c user.email=taoufix@local commit
+- La muestra vieja y la nueva discrepan en vol/MC. Antes de montar nada, mirar
+  cual de las dos se repite en runners.txt. Si no se repite, no es una pista.
+- Un PF alto con N pequeno no vale nada. N >= 30 por grupo, y N >= 100 para
+  decidir de verdad.
+
+==============================================================================
+FIN. Si algo de este documento no cuadra con lo que ves en el portatil,
+gana lo que ves en el portatil. Di la diferencia, no la escondas.
+==============================================================================
